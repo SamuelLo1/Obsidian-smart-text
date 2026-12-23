@@ -29,11 +29,15 @@ export default class MyPlugin extends Plugin {
 	 */
 	async onload() {
 		await this.loadSettings();
-
+		console.log('loading plugin');
 		// This creates an icon in the left ribbon.
 		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
 			// Called when the user clicks the icon.
 			new Notice('This is a notice!');
+		});
+
+		this.addRibbonIcon('dice', 'Greet', () => {
+			new Notice('Hello, world!');
 		});
 
 		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
@@ -87,7 +91,7 @@ export default class MyPlugin extends Plugin {
 		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
 		// Using this function will automatically remove the event listener when this plugin is disabled.
 		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
+			new Notice('Hello');
 		});
 
 		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
