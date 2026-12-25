@@ -5,12 +5,19 @@ import {
 	Modal,
 	Notice,
 	Plugin,
+	TFile,
+	WorkspaceLeaf,
 } from 'obsidian';
+
+import { CustomSidebarView, VIEW_TYPE_SIDEBAR } from './view';
+
 import {
 	DEFAULT_SETTINGS,
 	MyPluginSettings,
 	SampleSettingTab,
 } from './settings';
+import minisearch from 'minisearch';
+import { semanticSearch } from './search/search';
 
 // Remember to rename these classes and interfaces!
 
@@ -29,7 +36,66 @@ export default class MyPlugin extends Plugin {
 	 */
 	async onload() {
 		await this.loadSettings();
-		console.log('loading plugin');
+
+		/* search bar 
+		TODO: add the actual search bar component view that renders and allows text
+		current just implement the backend 
+		
+		*/ 
+		this.addCommand({
+			id: 'open-search-bar', 
+			name: 'Open search bar',
+			checkCallback: (checking: boolean) => {
+				const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView);
+				if (markdownView) {
+					if (!checking) {
+						let currentFile : TFile | null = markdownView.file;
+						new Notice(`Current file: ${currentFile?.basename}`);
+						this.activateView();
+						// TODO: open a side view
+
+					}
+					return true;
+				}
+				return false;
+			}
+		})
+
+		this.registerView(
+			VIEW_TYPE_SIDEBAR,
+			(leaf) => new CustomSidebarView(leaf, { title: this.app.workspace.getActiveFile()?.basename ?? '', content: '', headings: [] })
+		);
+
+		const vaultFiles: TFile[] = this.app.vault.getMarkdownFiles();
+		console.log('Vault files:', vaultFiles); 
+
+		const documents = await Promise.all(
+			vaultFiles.map(async (file, index) => {
+			const content = await this.app.vault.cachedRead(file);
+			return {
+				id: index,
+				path: file.path,
+				basename: file.basename,
+				content: content,
+			};
+      	}));
+    
+		console.log('Documents:', documents);
+		// index search 
+		let miniSearch = new minisearch({
+			fields: ['basename', 'content'], 
+			storeFields: ['basename']
+		})
+
+		miniSearch.addAll(documents); 
+		let results = miniSearch.search('apple');
+    
+		console.log('Search results for "apple":', results);
+
+		// semantic search via embeddings
+		const semanticResults = await semanticSearch('apple', documents);
+		console.log('Semantic search results for "apple":', semanticResults);
+
 		// This creates an icon in the left ribbon.
 		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
 			// Called when the user clicks the icon.
@@ -98,6 +164,7 @@ export default class MyPlugin extends Plugin {
 		this.registerInterval(
 			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
 		);
+		/* TODO: final processing can be an await function that awaits for all the semantic and regular search to return to compute final scores*/
 	}
 
 	/**
@@ -106,6 +173,29 @@ export default class MyPlugin extends Plugin {
 	 */
 	onunload() {}
 
+
+	async activateView() {
+		const { workspace } = this.app;
+
+		let leaf: WorkspaceLeaf | null | undefined = null;
+		const leaves = workspace.getLeavesOfType(VIEW_TYPE_SIDEBAR);
+
+		if (leaves.length > 0) {
+			// Reuse the existing leaf if the view is already open
+			leaf = leaves[0];
+		} else {
+			// Create a new tab in the right sidebar (use getLeftLeaf(false) for left)
+			leaf = workspace.getRightLeaf(false);
+			if (leaf) {
+				await leaf.setViewState({ type: VIEW_TYPE_SIDEBAR, active: true });
+			}
+		}
+
+		// Reveal the leaf in case the sidebar is collapsed
+		if (leaf) {
+			workspace.revealLeaf(leaf);
+		}
+	}
 	/**
 	 * Loads the saved settings, filling in a default for every value that
 	 * has not been saved yet.
@@ -122,6 +212,8 @@ export default class MyPlugin extends Plugin {
 	async saveSettings() {
 		await this.saveData(this.settings);
 	}
+
+	
 }
 
 /** A modal that shows a short message, opened by the sample commands. */
