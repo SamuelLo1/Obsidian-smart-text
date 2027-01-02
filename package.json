@@ -7,6 +7,8 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"evaluate": "jiti tests/evaluate-semantic-search.ts",
+		"test:evaluation": "node --import jiti/register --test tests/semantic-search-evaluation.test.ts",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"lint": "eslint ."
 	},
@@ -26,6 +28,7 @@
 	},
 	"dependencies": {
 		"minisearch": "^7.3.0",
-		"ollama": "^0.6.4"
+		"ollama": "^0.6.4",
+		"zod": "^4.3.5"
 	}
 }

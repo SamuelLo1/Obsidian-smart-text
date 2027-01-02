@@ -1,5 +1,17 @@
 # Obsidian Sample Plugin
 
+## Semantic search evaluation
+
+Run the TypeScript evaluation harness with JSON files containing documents and labeled queries:
+
+```sh
+npm run evaluate -- --documents documents.json --queries queries.json
+```
+
+Documents use `{ "id": 1, "path": "Folder/Title.md", "basename": "Title", "content": "..." }`; query cases use `{ "query": "...", "matching_ids": [1] }`. IDs must be numeric, and every matching ID must exist in the documents file. The harness uses the local Ollama service at `http://localhost:11434` and `qwen3-embedding:0.6b`. Document embeddings include the path, basename, and content so folder structure can influence semantic matches. By default, it keeps results scoring strictly above `0.5`, evaluates the top 3, and writes improving metrics to `semantic-search-best.json` in the current directory.
+
+Set a different K or best-run path with `--k 5` or `--best path/to/best.json`. The stored best run is updated only for a higher success rate with the same input contents, threshold, K, and model. Run the unit tests with `npm run test:evaluation`.
+
 This is a sample plugin for Obsidian (https://obsidian.md).
 
 This project uses TypeScript to provide type checking and documentation.

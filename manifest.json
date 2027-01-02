@@ -2,7 +2,7 @@
 	"id": "obsidian-smart-text",
 	"name": "Obsidian Smart Text",
 	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
+	"minAppVersion": "1.1.0",
 	"description": "Demonstrates some of the capabilities of the Obsidian API.",
 	"author": "Obsidian",
 	"authorUrl": "https://obsidian.md",

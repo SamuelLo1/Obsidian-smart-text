@@ -9,15 +9,13 @@ import {
 	WorkspaceLeaf,
 } from 'obsidian';
 
-import { CustomSidebarView, VIEW_TYPE_SIDEBAR } from './view';
+import { CustomSidebarView, HOVER_LINK_SOURCE, VIEW_TYPE_SIDEBAR } from './view';
 
 import {
 	DEFAULT_SETTINGS,
 	MyPluginSettings,
 	SampleSettingTab,
 } from './settings';
-import minisearch from 'minisearch';
-import { semanticSearch } from './search/search';
 
 // Remember to rename these classes and interfaces!
 
@@ -63,38 +61,13 @@ export default class MyPlugin extends Plugin {
 
 		this.registerView(
 			VIEW_TYPE_SIDEBAR,
-			(leaf) => new CustomSidebarView(leaf, { title: this.app.workspace.getActiveFile()?.basename ?? '', content: '', headings: [] })
+			(leaf) => new CustomSidebarView(leaf)
 		);
 
-		const vaultFiles: TFile[] = this.app.vault.getMarkdownFiles();
-		console.log('Vault files:', vaultFiles); 
-
-		const documents = await Promise.all(
-			vaultFiles.map(async (file, index) => {
-			const content = await this.app.vault.cachedRead(file);
-			return {
-				id: index,
-				path: file.path,
-				basename: file.basename,
-				content: content,
-			};
-      	}));
-    
-		console.log('Documents:', documents);
-		// index search 
-		let miniSearch = new minisearch({
-			fields: ['basename', 'content'], 
-			storeFields: ['basename']
-		})
-
-		miniSearch.addAll(documents); 
-		let results = miniSearch.search('apple');
-    
-		console.log('Search results for "apple":', results);
-
-		// semantic search via embeddings
-		const semanticResults = await semanticSearch('apple', documents);
-		console.log('Semantic search results for "apple":', semanticResults);
+		this.registerHoverLinkSource(HOVER_LINK_SOURCE, {
+			display: this.manifest.name,
+			defaultMod: false,
+		});
 
 		// This creates an icon in the left ribbon.
 		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
@@ -164,7 +137,6 @@ export default class MyPlugin extends Plugin {
 		this.registerInterval(
 			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
 		);
-		/* TODO: final processing can be an await function that awaits for all the semantic and regular search to return to compute final scores*/
 	}
 
 	/**

@@ -11,16 +11,25 @@ export interface SemanticSearchResult extends SearchDocument {
   score: number;
 }
 
+const taskDescription = 'Create emebeddings for the following text to use for cosine similarity against a whole document'
+
 const ollama = new Ollama({ host: 'http://localhost:11434' });
 const embeddingModel = 'qwen3-embedding:0.6b';
 
 async function embedTexts(texts: string[]): Promise<number[][]> {
+  // append task description to each text before embedding
+  texts = texts.map(text => getDetailedInstruct(taskDescription, text));
   const response = await ollama.embed({
     model: embeddingModel,
     input: texts,
   });
 
   return response.embeddings;
+}
+
+// use to prepend task description for the llm
+function getDetailedInstruct(taskDescription: string, query: string): string {
+  return `Instruct: ${taskDescription}\nQuery: ${query}`;
 }
 
 export function cosineSimilarity(vecA: number[], vecB: number[]): number {
@@ -49,7 +58,7 @@ export async function semanticSearch(
 
   const [queryEmbeddings, documentEmbeddings] = await Promise.all([
     embedTexts([query]),
-    embedTexts(documents.map(document => document.content)),
+    embedTexts(documents.map(document => `${document.path}\n${document.basename}\n${document.content}`)),
   ]);
 
   const queryEmbedding = queryEmbeddings[0];
